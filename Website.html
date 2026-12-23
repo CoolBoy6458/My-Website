@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Selene — Game Portal</title>
+	<style>
+		* { box-sizing: border-box; }
+		body { margin: 0; min-height: 100vh; color: #f5f3ff; background: #070914; font-family: system-ui, sans-serif; }
+		#stars { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; }
+		header { max-width: 1440px; margin: auto; padding: clamp(18px, 2.5vw, 32px) clamp(16px, 4vw, 48px); display: flex; justify-content: space-between; align-items: center; }
+		#logo { border: 0; background: none; color: #fff; font: 900 1.6rem system-ui; letter-spacing: .2em; cursor: pointer; }
+		#logo span { color: #a894ff; }
+		.site-search { display: flex; width: min(440px, 55vw); gap: 8px; }
+		.site-search input {
+			min-width: 0;
+			flex: 1;
+			padding: 10px 12px;
+			border: 1px solid #37354f;
+			border-radius: 10px;
+			color: #f5f3ff;
+			background: #090b19;
+			font: inherit;
+		}
+		.site-search button {
+			padding: 10px 14px;
+			border: 1px solid #37354f;
+			border-radius: 10px;
+			color: #f5f3ff;
+			background: #141426dd;
+			font: inherit;
+			font-weight: 700;
+			cursor: pointer;
+		}
+		.site-search button:hover { border-color: #a894ff; background: #292348; }
+		main { width: 100%; max-width: 1440px; margin: clamp(24px, 6vh, 72px) auto 40px; padding: 0 clamp(16px, 4vw, 48px); text-align: center; }
+		.welcome { color: #a894ff; font-size: .8rem; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; }
+		h1 { margin: 10px 0; font-size: clamp(3rem, 10vw, 6rem); letter-spacing: -.06em; }
+		#phrase { min-height: 2em; margin: 12px auto 30px; color: #c7c4dc; font-size: clamp(1rem, 3vw, 1.25rem); }
+		nav { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(8px, 1.4vw, 16px); margin-bottom: clamp(18px, 2.5vw, 30px); }
+		nav button, .play { padding: 11px clamp(12px, 1.5vw, 19px); border: 1px solid #37354f; border-radius: 13px; color: #f5f3ff; background: #141426dd; font: inherit; font-weight: 700; cursor: pointer; }
+		nav button:hover, nav button.active, .play:hover { border-color: #a894ff; background: #292348; }
+		.panel { min-height: 190px; width: 100%; margin: auto; padding: clamp(18px, 3vw, 32px); border: 1px solid #ffffff20; border-radius: 18px; background: #111222e8; text-align: left; box-shadow: 0 18px 60px #0005; }
+		.panel h2 { margin: 0 0 8px; }
+		.muted { color: #aaa8c2; }
+		.game-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+		.toggle { position: relative; display: inline-block; width: 52px; height: 29px; flex: 0 0 auto; }
+		.toggle input { opacity: 0; width: 0; height: 0; }
+		.slider { position: absolute; inset: 0; border-radius: 30px; background: #4a495d; cursor: pointer; transition: .2s; }
+		.slider:before { content: ''; position: absolute; left: 4px; top: 4px; width: 21px; height: 21px; border-radius: 50%; background: white; transition: .2s; }
+		.toggle input:checked + .slider { background: #8068ff; }
+		.toggle input:checked + .slider:before { transform: translateX(23px); }
+		body.cloaked .panel { opacity: .45; }
+		body.cloaked header:after { content: 'CLOAK ON'; color: #a894ff; font-size: .8rem; }
+		.setting { min-width: 0; margin: 0; padding: clamp(16px, 2vw, 24px); border: 1px solid #ffffff20; border-radius: 14px; background: #090b19; }
+		.play { padding: 10px 16px; }
+		.sr-only {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			padding: 0;
+			margin: -1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+			white-space: nowrap;
+			border: 0;
+		}
+		.account-form { display: grid; gap: 12px; width: 100%; margin: 18px 0; }
+		.account-form label { margin-top: 6px; }
+		.account-form input {
+			width: 100%;
+			padding: 10px;
+			border: 1px solid #37354f;
+			border-radius: 8px;
+			color: white;
+			background: #090b19;
+			font: inherit;
+		}
+		.account-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+		.account-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+		.account-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+		.account-list li span { flex: 1 1 180px; }
+		.account-list .play { padding: 7px 10px; }
+		#accountStatus, #gameProgressStatus { min-height: 1.4em; }
+		.chat-log { display: grid; gap: 12px; max-height: min(55vh, 560px); overflow-y: auto; padding: 14px; border: 1px solid #37354f; border-radius: 12px; background: #090b19; }
+		.chat-message { width: fit-content; max-width: min(85%, 720px); padding: 10px 14px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+		.chat-message.assistant { border: 1px solid #37354f; background: #141426; }
+		.chat-message.user { justify-self: end; background: #382d68; }
+		.chat-form { display: flex; gap: 10px; margin-top: 12px; }
+		.chat-form input { min-width: 0; flex: 1; padding: 11px 12px; border: 1px solid #37354f; border-radius: 10px; color: #f5f3ff; background: #090b19; font: inherit; }
+		.chat-form button:disabled { cursor: wait; opacity: .65; }
+		#chatStatus { min-height: 1.4em; }
+		#game { display: none; margin-top: 18px; padding: 14px; border-radius: 12px; background: #080a18; text-align: center; }
+		#star { display: none; position: relative; border: 0; background: none; color: #ffe98a; font-size: 2rem; cursor: pointer; }
+		.settings-layout {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: start;
+			gap: clamp(18px, 2.5vw, 36px);
+			margin-top: clamp(18px, 2.5vw, 30px);
+		}
+		.background-options {
+			min-width: 0;
+			margin: 0;
+			padding: clamp(16px, 2vw, 24px);
+			border: 1px solid #ffffff20;
+			border-radius: 14px;
+			background: #090b19;
+		}
+
+.background-options label {
+    display: block;
+    margin: 14px 0 8px;
+    color: #c7c4dc;
+}
+
+.background-options select,
+.background-options input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #37354f;
+    border-radius: 8px;
+    color: white;
+    background: #090b19;
+}
+		.game-catalog {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+			gap: clamp(12px, 1.5vw, 22px);
+			margin-top: 18px;
+		}
+		.game-card {
+			display: flex;
+			min-width: 0;
+			min-height: 145px;
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 12px;
+			padding: clamp(14px, 1.5vw, 22px);
+			border: 1px solid #37354f;
+			border-radius: 14px;
+			background: #090b19;
+		}
+		.game-card strong { min-height: 2.5em; overflow-wrap: anywhere; }
+		.settings-layout .account-form { max-width: none; }
+		@media (max-width: 760px) {
+			.settings-layout { grid-template-columns: 1fr; }
+		}
+		@media (max-width: 520px) {
+			header { flex-wrap: wrap; gap: 14px; }
+			.site-search { width: 100%; }
+			main { margin-top: 4vh; }
+			.game-row { align-items: flex-start; flex-direction: column; }
+			nav button { flex: 1 1 140px; }
+			.chat-form { align-items: stretch; flex-direction: column; }
+		}
+	</style>
+</head>
+<body>
+	<canvas id="stars" aria-hidden="true"></canvas>
+	<header>
+		<button id="logo" aria-label="Selene home; click for a new phrase">SE<span>LENE</span></button>
+		<form class="site-search" action="https://duckduckgo.com/" method="get" target="_blank" rel="noopener">
+			<label class="sr-only" for="siteSearch">Search the web</label>
+			<input id="siteSearch" type="search" name="q" placeholder="Search the web..." required>
+			<button type="submit">Search</button>
+		</form>
+	</header>
+	<main>
+		<div class="welcome">Welcome to</div>
+		<h1>Selene</h1>
+		<p id="phrase" aria-live="polite"></p>
+		<nav aria-label="Main menu">
+			<button class="active" data-page="games">🎮 &nbsp;Games</button>
+			<button data-page="chat">✦ &nbsp;Selene AI</button>
+			<button data-page="settings">⚙️ &nbsp;Settings</button>
+			<button data-page="about">✦ &nbsp;About</button>
+		</nav>
+		<section class="panel" id="panel" aria-live="polite">
+    <h2>Game lounge</h2>
+    <p class="muted">Choose a game and jump in.</p>
+    <p id="gameProgressStatus" class="muted" role="status"></p>
+    <div class="game-catalog">
+        <div class="game-card">
+            <strong>Escape Road 3</strong>
+            <button class="play" data-game="Escape Road 3">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Retro Bowl</strong>
+            <button class="play" data-game="Retro Bowl">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Web Dashers</strong>
+            <button class="play" data-game="Web Dashers">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Slope</strong>
+            <button class="play" data-game="Slope">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Tag</strong>
+            <button class="play" data-game="Tag">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Minecraft 1.8.8</strong>
+            <button class="play" data-game="Minecraft 1.8.8">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>OVO</strong>
+            <button class="play" data-game="OVO">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Super Liquid Soccer</strong>
+            <button class="play" data-game="Super Liquid Soccer">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>1V1 Tennis</strong>
+            <button class="play" data-game="1V1 Tennis">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Granny</strong>
+            <button class="play" data-game="Granny">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>1 on 1 Soccer</strong>
+            <button class="play" data-game="1 on 1 Soccer">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>OVO 2</strong>
+            <button class="play" data-game="OVO 2">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Gun Spin</strong>
+            <button class="play" data-game="Gun Spin">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Snow Rider</strong>
+            <button class="play" data-game="Snow Rider">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>Among Us</strong>
+            <button class="play" data-game="Among Us">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>1v1 LOL</strong>
+            <button class="play" data-game="1v1 LOL">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>10 Bullets</strong>
+            <button class="play" data-game="10 Bullets">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>10 Minutes Till Dawn</strong>
+            <button class="play" data-game="10 Minutes Till Dawn">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>10 More Bullets</strong>
+            <button class="play" data-game="10 More Bullets">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>12 Mini Battles</strong>
+            <button class="play" data-game="12 Mini Battles">Play</button>
+        </div>
+        <div class="game-card">
+            <strong>13 Bones</strong>
+            <button class="play" data-game="13 Bones">Play</button>
+        </div>
+    </div>
+</section>
+	</main>
+	<script>
+		const phrases = ['Play beyond the ordinary.', 'Your next adventure starts here.', 'One portal. Endless play.', 'Find your next favorite world.', 'Make the night yours.'];
+		let last = -1;
+		function newPhrase() {
+			let n;
+			do { n = Math.floor(Math.random() * phrases.length); } while (n === last);
+			last = n;
+			document.querySelector('#phrase').textContent = `“${phrases[n]}”`;
+		}
+		document.querySelector('#logo').addEventListener('click', newPhrase);
+		newPhrase();
+
+		const panel = document.querySelector('#panel');
+		let accountSession = null;
+		let savedGames = [];
+		let accountStatus = '';
+		let chatHistory = [];
+		let chatPending = false;
+		const content = {
+    games: `
+        <h2>Game lounge</h2>
+        <p class="muted">Choose a game and jump in.</p>
+        <p id="gameProgressStatus" class="muted" role="status"></p>
+        <div class="game-catalog">
+            <div class="game-card">
+                <strong>Escape Road 3</strong>
+                <button class="play" data-game="Escape Road 3">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Retro Bowl</strong>
+                <button class="play" data-game="Retro Bowl">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Web Dashers</strong>
+                <button class="play" data-game="Web Dashers">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Slope</strong>
+                <button class="play" data-game="Slope">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Tag</strong>
+                <button class="play" data-game="Tag">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Minecraft 1.8.8</strong>
+                <button class="play" data-game="Minecraft 1.8.8">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>OVO</strong>
+                <button class="play" data-game="OVO">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Super Liquid Soccer</strong>
+                <button class="play" data-game="Super Liquid Soccer">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>1V1 Tennis</strong>
+                <button class="play" data-game="1V1 Tennis">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Granny</strong>
+                <button class="play" data-game="Granny">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>1 on 1 Soccer</strong>
+                <button class="play" data-game="1 on 1 Soccer">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>OVO 2</strong>
+                <button class="play" data-game="OVO 2">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Gun Spin</strong>
+                <button class="play" data-game="Gun Spin">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Snow Rider</strong>
+                <button class="play" data-game="Snow Rider">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>Among Us</strong>
+                <button class="play" data-game="Among Us">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>1v1 LOL</strong>
+                <button class="play" data-game="1v1 LOL">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>10 Bullets</strong>
+                <button class="play" data-game="10 Bullets">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>10 Minutes Till Dawn</strong>
+                <button class="play" data-game="10 Minutes Till Dawn">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>10 More Bullets</strong>
+                <button class="play" data-game="10 More Bullets">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>12 Mini Battles</strong>
+                <button class="play" data-game="12 Mini Battles">Play</button>
+            </div>
+            <div class="game-card">
+                <strong>13 Bones</strong>
+                <button class="play" data-game="13 Bones">Play</button>
+            </div>
+        </div>
+    `,
+    settings: `
+    <h2>Settings</h2>
+    <p class="muted">Customize your Selene experience.</p>
+
+    <div class="settings-layout">
+    <div class="background-options">
+        <label for="backgroundPreset">Background</label>
+        <select id="backgroundPreset">
+            <option value="night">Night sky</option>
+            <option value="purple">Deep purple</option>
+            <option value="blue">Ocean blue</option>
+            <option value="dark">Dark space</option>
+            <option value="custom">Custom color</option>
+        </select>
+
+        <label for="backgroundColor">Custom background color</label>
+        <input id="backgroundColor" type="color" value="#070914">
+
+        <button id="resetBackground" type="button">
+            Reset background
+        </button>
+    </div>
+    <div class="setting">
+        <h3>Account &amp; saved progress</h3>
+        <p class="muted">Sign in to save favorite and recently played games across devices. Levels and scores inside external games cannot be synced.</p>
+        <p id="accountStatus" class="muted" role="status">Loading account...</p>
+        <form id="accountForm" class="account-form">
+            <label for="accountUsername">Username</label>
+            <input id="accountUsername" name="username" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="username" required>
+            <label for="accountPassword">Password</label>
+            <input id="accountPassword" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required>
+            <div class="account-actions">
+                <button class="play" type="submit" data-auth-action="login">Sign in</button>
+                <button class="play" type="submit" data-auth-action="register">Create account</button>
+            </div>
+            <small class="muted">Use a 12-character or longer password. Forgotten passwords cannot be recovered.</small>
+        </form>
+        <div id="accountDashboard" hidden>
+            <p id="accountWelcome"></p>
+            <button id="accountLogout" class="play" type="button">Sign out</button>
+            <h3>Favorites</h3>
+            <ul id="accountFavorites" class="account-list"></ul>
+            <h3>Recently played</h3>
+            <ul id="accountRecent" class="account-list"></ul>
+        </div>
+    </div>
+    </div>
+`,
+    about: `
+        <h2>About Selene</h2>
+        <p class="muted">A portal for discovering and playing games. Find a new world, launch a game, and enjoy the stars.</p>
+        <h3>Contact</h3>
+        <p><a href="mailto:Eeshan.kandadi@gmail.com">Eeshan.kandadi@gmail.com</a></p>
+    `,
+    chat: `
+        <h2>Selene AI</h2>
+        <p class="muted">Ask a question or start a conversation.</p>
+        <div id="chatMessages" class="chat-log" role="log" aria-live="polite" aria-relevant="additions text"></div>
+        <p id="chatStatus" class="muted" role="status"></p>
+        <form id="chatForm" class="chat-form">
+            <label class="sr-only" for="chatInput">Message Selene AI</label>
+            <input id="chatInput" name="message" type="text" maxlength="2000" autocomplete="off" placeholder="Type a message..." required>
+            <button class="play" type="submit">Send</button>
+        </form>
+    `
+};
+
+function setAccountStatus(message) {
+    accountStatus = message;
+    const accountMessage = document.querySelector('#accountStatus');
+    const gameMessage = document.querySelector('#gameProgressStatus');
+    if (accountMessage) accountMessage.textContent = message;
+    if (gameMessage) gameMessage.textContent = message;
+}
+
+function updateFavoriteButtons() {
+    const favorites = new Set(savedGames.filter(game => game.favorite).map(game => game.title));
+    document.querySelectorAll('[data-favorite-game]').forEach(button => {
+        const isFavorite = favorites.has(button.dataset.favoriteGame);
+        button.textContent = isFavorite ? '★ Saved' : '☆ Save';
+        button.setAttribute('aria-pressed', String(isFavorite));
+    });
+}
+
+function addProgressButtons(list, games, mode) {
+    list.replaceChildren();
+    if (games.length === 0) {
+        const empty = document.createElement('li');
+        empty.textContent = mode === 'favorite' ? 'No favorites saved yet.' : 'No games played yet.';
+        list.append(empty);
+        return;
+    }
+
+    games.forEach(game => {
+        const row = document.createElement('li');
+        const description = document.createElement('span');
+        description.textContent = mode === 'recent'
+            ? `${game.title} — played ${game.plays} ${game.plays === 1 ? 'time' : 'times'}`
+            : game.title;
+        const playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.className = 'play';
+        playButton.textContent = 'Play';
+        playButton.addEventListener('click', () => {
+            launchGame(game.title);
+            saveGameProgress(game.title, 'play');
+        });
+
+        const favoriteButton = document.createElement('button');
+        favoriteButton.type = 'button';
+        favoriteButton.className = 'play';
+        favoriteButton.textContent = game.favorite ? '★ Saved' : '☆ Save';
+        favoriteButton.setAttribute('aria-pressed', String(game.favorite));
+        favoriteButton.addEventListener('click', () => {
+            saveGameProgress(game.title, 'favorite', !game.favorite);
+        });
+
+        row.append(description, playButton, favoriteButton);
+        list.append(row);
+    });
+}
+
+function renderAccountPanel() {
+    const accountForm = document.querySelector('#accountForm');
+    const dashboard = document.querySelector('#accountDashboard');
+    if (!accountForm || !dashboard) return;
+
+    accountForm.hidden = Boolean(accountSession);
+    dashboard.hidden = !accountSession;
+    const status = document.querySelector('#accountStatus');
+    status.textContent = accountStatus;
+
+    if (!accountSession) return;
+    document.querySelector('#accountWelcome').textContent = `Signed in as ${accountSession.username}.`;
+    addProgressButtons(
+        document.querySelector('#accountFavorites'),
+        savedGames.filter(game => game.favorite),
+        'favorite'
+    );
+    addProgressButtons(
+        document.querySelector('#accountRecent'),
+        savedGames.filter(game => game.plays > 0),
+        'recent'
+    );
+}
+
+async function refreshSavedProgress() {
+    if (location.protocol === 'file:') {
+        accountSession = null;
+        savedGames = [];
+        setAccountStatus('Deploy the site to Cloudflare Pages to use accounts and save progress.');
+        updateFavoriteButtons();
+        renderAccountPanel();
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/progress', { headers: { Accept: 'application/json' } });
+        const result = await response.json().catch(() => null);
+        if (response.status === 401) {
+            accountSession = null;
+            savedGames = [];
+            setAccountStatus('Sign in or create an account to save game activity.');
+        } else if (!response.ok) {
+            accountSession = null;
+            savedGames = [];
+            setAccountStatus(result && typeof result.error === 'string'
+                ? result.error
+                : 'Could not load saved progress. Check the Cloudflare Pages account setup.');
+        } else if (!result || !Array.isArray(result.games) || !result.user) {
+            accountSession = null;
+            savedGames = [];
+            setAccountStatus('The account service returned invalid data.');
+        } else {
+            accountSession = result.user;
+            savedGames = result.games;
+            setAccountStatus('');
+        }
+    } catch {
+        accountSession = null;
+        savedGames = [];
+        setAccountStatus('Could not reach the account service. Open the deployed site and check its setup.');
+    }
+
+    updateFavoriteButtons();
+    renderAccountPanel();
+}
+
+async function saveGameProgress(game, action, favorite) {
+    if (location.protocol === 'file:') {
+        setAccountStatus('Deploy the site to Cloudflare Pages to use accounts and save progress.');
+        return;
+    }
+
+    const body = { game, action };
+    if (action === 'favorite') body.favorite = favorite;
+
+    try {
+        const response = await fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+            setAccountStatus(result && typeof result.error === 'string'
+                ? result.error
+                : 'Could not save progress. Check that the account service is deployed.');
+            if (response.status === 401) {
+                accountSession = null;
+                savedGames = [];
+                updateFavoriteButtons();
+            }
+            renderAccountPanel();
+            return;
+        }
+
+        await refreshSavedProgress();
+        setAccountStatus(action === 'play' ? `${game} added to recently played.` : 'Favorite updated.');
+        renderAccountPanel();
+    } catch {
+        setAccountStatus('Could not save progress. Check your connection and account setup.');
+        renderAccountPanel();
+    }
+}
+
+		async function showPage(page) {
+    panel.innerHTML = content[page];
+
+    document.querySelectorAll('nav button').forEach(button =>
+        button.classList.toggle('active', button.dataset.page === page)
+    );
+
+    if (page === 'settings') {
+        const preset = document.querySelector('#backgroundPreset');
+        const color = document.querySelector('#backgroundColor');
+        const reset = document.querySelector('#resetBackground');
+
+        const backgrounds = {
+            night: '#070914',
+            purple: 'linear-gradient(135deg, #10082a, #35145f)',
+            blue: 'linear-gradient(135deg, #061a33, #123b63)',
+            dark: '#02030a'
+        };
+
+        preset.value = localStorage.getItem('nexusBackground') || 'night';
+
+        const savedColor = localStorage.getItem('nexusBackgroundColor');
+        if (savedColor) color.value = savedColor;
+
+        function applyBackground() {
+            const background = preset.value === 'custom'
+                ? color.value
+                : backgrounds[preset.value];
+
+            document.body.style.background = background;
+            localStorage.setItem('nexusBackground', preset.value);
+            localStorage.setItem('nexusBackgroundColor', color.value);
+        }
+
+        preset.addEventListener('change', applyBackground);
+        color.addEventListener('input', applyBackground);
+
+        reset.addEventListener('click', () => {
+            preset.value = 'night';
+            color.value = '#070914';
+            document.body.style.background = '#070914';
+            localStorage.removeItem('nexusBackground');
+            localStorage.removeItem('nexusBackgroundColor');
+        });
+    }
+
+    if (page === 'games') {
+        document.querySelectorAll('[data-game]').forEach(button => {
+            button.addEventListener('click', () => {
+                launchGame(button.dataset.game);
+                saveGameProgress(button.dataset.game, 'play');
+            });
+
+            const card = button.closest('.game-card');
+            if (card && !card.querySelector('[data-favorite-game]')) {
+                const favoriteButton = document.createElement('button');
+                favoriteButton.className = 'play';
+                favoriteButton.type = 'button';
+                favoriteButton.dataset.favoriteGame = button.dataset.game;
+                favoriteButton.setAttribute('aria-pressed', 'false');
+                favoriteButton.textContent = '☆ Save';
+                favoriteButton.addEventListener('click', () => {
+                    const isFavorite = favoriteButton.getAttribute('aria-pressed') === 'true';
+                    saveGameProgress(button.dataset.game, 'favorite', !isFavorite);
+                });
+                card.append(favoriteButton);
+            }
+        });
+        updateFavoriteButtons();
+    }
+
+    if (page === 'settings') {
+        const accountForm = document.querySelector('#accountForm');
+        const passwordInput = document.querySelector('#accountPassword');
+        const logoutButton = document.querySelector('#accountLogout');
+
+        accountForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const action = event.submitter && event.submitter.dataset.authAction;
+            if (action !== 'login' && action !== 'register') return;
+
+            if (location.protocol === 'file:') {
+                setAccountStatus('Deploy the site to Cloudflare Pages to create or sign in to an account.');
+                return;
+            }
+
+            const buttons = accountForm.querySelectorAll('button[type="submit"]');
+            buttons.forEach(button => { button.disabled = true; });
+            setAccountStatus(action === 'register' ? 'Creating your account...' : 'Signing in...');
+
+            try {
+                const response = await fetch(`/api/auth/${action}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({
+                        username: document.querySelector('#accountUsername').value,
+                        password: passwordInput.value
+                    })
+                });
+                const result = await response.json().catch(() => null);
+                if (!response.ok || !result || !result.user) {
+                    setAccountStatus(result && typeof result.error === 'string'
+                        ? result.error
+                        : 'Account service is unavailable. Check the Cloudflare Pages setup.');
+                    return;
+                }
+
+                accountSession = result.user;
+                passwordInput.value = '';
+                await refreshSavedProgress();
+                setAccountStatus(action === 'register' ? 'Account created and signed in.' : 'Signed in.');
+                renderAccountPanel();
+            } catch {
+                setAccountStatus('Could not reach the account service. Check the Cloudflare Pages setup.');
+            } finally {
+                buttons.forEach(button => { button.disabled = false; });
+            }
+        });
+
+        logoutButton.addEventListener('click', async () => {
+            try {
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: { Accept: 'application/json' }
+                });
+                if (!response.ok) {
+                    setAccountStatus('Could not sign out. Please try again.');
+                    return;
+                }
+                accountSession = null;
+                savedGames = [];
+                setAccountStatus('You have signed out.');
+                updateFavoriteButtons();
+                renderAccountPanel();
+            } catch {
+                setAccountStatus('Could not reach the account service. Please try again.');
+            }
+        });
+
+        setAccountStatus('Checking your account...');
+        await refreshSavedProgress();
+        renderAccountPanel();
+    }
+
+    if (page === 'chat') {
+        const messages = document.querySelector('#chatMessages');
+        const form = document.querySelector('#chatForm');
+        const input = document.querySelector('#chatInput');
+        const submitButton = form.querySelector('button[type="submit"]');
+        const status = document.querySelector('#chatStatus');
+        renderChatMessages(messages);
+        input.disabled = chatPending;
+        submitButton.disabled = chatPending;
+        if (chatPending) status.textContent = 'Thinking...';
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const message = input.value.trim();
+            if (!message || chatPending) return;
+
+            chatPending = true;
+            chatHistory.push({ role: 'user', content: message });
+            renderChatMessages(messages);
+            input.value = '';
+            input.disabled = true;
+            submitButton.disabled = true;
+            status.textContent = 'Thinking...';
+
+            try {
+                if (location.protocol === 'file:') {
+                    throw new Error('Deploy this site to Cloudflare Pages to use Selene AI.');
+                }
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({
+                        messages: getChatRequestMessages()
+                    })
+                });
+                const result = await response.json().catch(() => null);
+                if (!response.ok || !result || typeof result.reply !== 'string' || !result.reply.trim()) {
+                    throw new Error(result && typeof result.error === 'string'
+                        ? result.error
+                        : 'Selene AI could not reply. Please try again.');
+                }
+
+                chatHistory.push({ role: 'assistant', content: result.reply });
+                chatHistory = chatHistory.slice(-20);
+                status.textContent = 'Reply ready.';
+            } catch (error) {
+                chatHistory.pop();
+                const activeInput = document.querySelector('#chatInput');
+                const activeStatus = document.querySelector('#chatStatus');
+                if (activeInput) activeInput.value = message;
+                if (activeStatus) {
+                    activeStatus.textContent = error instanceof Error
+                        ? error.message
+                        : 'Could not reach Selene AI. Please try again.';
+                }
+            } finally {
+                chatPending = false;
+                const activeMessages = document.querySelector('#chatMessages');
+                const activeInput = document.querySelector('#chatInput');
+                const activeButton = document.querySelector('#chatForm button[type="submit"]');
+                if (activeMessages) renderChatMessages(activeMessages);
+                if (activeInput) {
+                    activeInput.disabled = false;
+                    activeInput.focus();
+                }
+                if (activeButton) activeButton.disabled = false;
+            }
+        });
+    }
+
+}
+
+function renderChatMessages(container) {
+    container.replaceChildren();
+    const messages = [
+        { role: 'assistant', content: 'Hi! I’m Selene. What can I help you with?' },
+        ...chatHistory
+    ];
+    messages.forEach(message => {
+        const bubble = document.createElement('div');
+        bubble.className = `chat-message ${message.role}`;
+        bubble.textContent = message.content;
+        container.append(bubble);
+    });
+    container.scrollTop = container.scrollHeight;
+}
+
+function getChatRequestMessages() {
+    const selected = [];
+    let totalBytes = 0;
+    for (const message of chatHistory.slice(-10).reverse()) {
+        const messageBytes = new TextEncoder().encode(message.content).length;
+        if (selected.length && totalBytes + messageBytes > 6500) break;
+        selected.unshift(message);
+        totalBytes += messageBytes;
+    }
+    return selected;
+}
+
+document.querySelectorAll('nav button').forEach(button =>
+    button.addEventListener('click', () => showPage(button.dataset.page))
+);
+
+const siteSearchForm = document.querySelector('.site-search');
+siteSearchForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const query = siteSearchForm.querySelector('input[name="q"]').value.trim();
+    if (!query) return;
+
+    const searchUrl = new URL(siteSearchForm.action);
+    searchUrl.searchParams.set('q', query);
+    const resultsTab = window.open(searchUrl.toString(), '_blank');
+    if (resultsTab) resultsTab.opener = null;
+});
+
+const savedPreset = localStorage.getItem('nexusBackground') || 'night';
+const savedColor = localStorage.getItem('nexusBackgroundColor') || '#070914';
+
+const savedBackgrounds = {
+    night: '#070914',
+    purple: 'linear-gradient(135deg, #10082a, #35145f)',
+    blue: 'linear-gradient(135deg, #061a33, #123b63)',
+    dark: '#02030a'
+};
+
+document.body.style.background =
+    savedPreset === 'custom' ? savedColor : savedBackgrounds[savedPreset];
+
+showPage('games');
+refreshSavedProgress();
+
+		let points = 0, seconds = 15, timer;
+		function startGame() {
+			const box = document.querySelector('#game'), star = document.querySelector('#star'), score = document.querySelector('#score');
+			clearInterval(timer); points = 0; seconds = 15;
+			box.style.display = 'block'; star.style.display = 'inline-block';
+			document.querySelector('#play').disabled = true;
+			score.textContent = `Score: ${points} · Time: ${seconds}s`;
+			placeStar();
+			timer = setInterval(() => {
+				seconds--;
+				score.textContent = `Score: ${points} · Time: ${seconds}s`;
+				if (seconds <= 0) {
+					clearInterval(timer); star.style.display = 'none';
+					score.textContent = `Time's up! Final score: ${points}`;
+					document.querySelector('#play').disabled = false;
+				}
+			}, 1000);
+			star.onclick = () => { if (seconds > 0) { points++; score.textContent = `Score: ${points} · Time: ${seconds}s`; placeStar(); } };
+		}
+		function placeStar() {
+			const box = document.querySelector('#game');
+			document.querySelector('#star').style.left = `${Math.random() * Math.max(0, box.clientWidth - 60)}px`;
+		}
+
+		const canvas = document.querySelector('#stars'), ctx = canvas.getContext('2d');
+		function drawStars() {
+			const dpr = devicePixelRatio || 1;
+			canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx.clearRect(0, 0, innerWidth, innerHeight);
+			const count = Math.floor(innerWidth * innerHeight / 4000);
+			for (let i = 0; i < count; i++) {
+				ctx.globalAlpha = .25 + Math.random() * .75;
+				ctx.fillStyle = '#fff'; ctx.beginPath();
+				ctx.arc(Math.random() * innerWidth, Math.random() * innerHeight, Math.random() * 1.4 + .3, 0, Math.PI * 2); ctx.fill();
+			}
+			ctx.globalAlpha = 1;
+		}
+		addEventListener('resize', drawStars);
+		drawStars();
+
+function normalizeGameName(name) {
+    return name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}
+
+const GAME_FILES_BASE = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile/UGS-Files/';
+const MINECRAFT_GAME_URL = 'https://car-meow.github.io/toothbrush/singlefile-bubbls/UGS-Files/clminecraft1-8-8.html';
+const GAME_FILES = {
+    'escape road 3': 'clescaperoad3',
+    'retro bowl': 'clretrobowl',
+    'web dashers': 'clwebdashers',
+    'slope': 'clslope',
+    'tag': 'cltag-',
+    'ovo': 'clovo',
+    'ovo 2': 'clovo2',
+    'super liquid soccer': 'clsuperliquidsoccer',
+    '1v1 tennis': 'cl1v1tennis',
+    'granny': 'clgranny',
+    '1 on 1 soccer': 'cl1on1soccer',
+    'gun spin': 'clgun-spin',
+    'snow rider': 'clsnowriderrrr',
+    'among us': 'clamongus',
+    '1v1 lol': 'cl1v1lol',
+    '10 bullets': 'cl10bullets',
+    '10 minutes till dawn': 'cl10minutestildawn',
+    '10 more bullets': 'cl10morebullets',
+    '12 mini battles': 'cl12minibattles',
+    '13 bones': 'cl13bones'
+};
+
+function resolveGameUrl(title) {
+    const name = normalizeGameName(title);
+    if (name === 'minecraft 1 8 8') return MINECRAFT_GAME_URL;
+
+    const file = GAME_FILES[name];
+    return file ? `${GAME_FILES_BASE}${file}.html` : null;
+}
+
+function addGameCloseControl(gameWindow, gameDocument) {
+    const style = gameDocument.createElement('style');
+    style.textContent = `
+        html, body { width: 100% !important; height: 100% !important;
+            margin: 0 !important; overflow: hidden !important; }
+        #close-game { position: fixed; z-index: 2147483647; top: 12px; right: 12px;
+            padding: 8px 12px; border: 1px solid #ffffff66; border-radius: 8px;
+            color: white; background: #141426dd; font: 700 14px system-ui, sans-serif;
+            cursor: pointer; }
+    `;
+    gameDocument.head.append(style);
+
+    const closeButton = gameDocument.createElement('button');
+    closeButton.id = 'close-game';
+    closeButton.type = 'button';
+    closeButton.textContent = 'Close game';
+    closeButton.addEventListener('click', () => gameWindow.close());
+    gameDocument.documentElement.append(closeButton);
+}
+
+function launchGame(title) {
+    const url = resolveGameUrl(title);
+    if (!url) {
+        window.alert(`No direct game file is configured for ${title}.`);
+        return;
+    }
+
+    const gameWindow = window.open('about:blank', '_blank');
+    if (!gameWindow) {
+        window.alert('Please allow pop-ups to open games in a new tab.');
+        return;
+    }
+
+    gameWindow.opener = null;
+    if (normalizeGameName(title) === 'minecraft 1 8 8') {
+        const gameDocument = gameWindow.document;
+        gameDocument.open();
+        gameDocument.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>');
+        gameDocument.close();
+        gameDocument.title = title;
+
+        const gameFrame = gameDocument.createElement('iframe');
+        gameFrame.title = title;
+        gameFrame.allow = 'autoplay; fullscreen; gamepad; pointer-lock';
+        gameFrame.allowFullscreen = true;
+        gameFrame.src = url;
+        gameFrame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#000';
+        gameDocument.body.append(gameFrame);
+        addGameCloseControl(gameWindow, gameDocument);
+        return;
+    }
+
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Game request failed with status ${response.status}.`);
+            }
+            return response.text();
+        })
+        .then(gameHtml => {
+            if (gameWindow.closed) return;
+
+            const gameDocument = gameWindow.document;
+            gameDocument.open();
+            gameDocument.write(gameHtml);
+            gameDocument.close();
+            gameDocument.title = title;
+            addGameCloseControl(gameWindow, gameDocument);
+        })
+        .catch(error => {
+            console.error(`Could not load ${title}.`, error);
+            if (gameWindow.closed) return;
+            gameWindow.close();
+            window.alert(`Could not load ${title}. Please try again.`);
+        });
+}
+	</script>
+</body>
+</html>
