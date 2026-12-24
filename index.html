@@ -87,14 +87,6 @@
 		.account-list li span { flex: 1 1 180px; }
 		.account-list .play { padding: 7px 10px; }
 		#accountStatus, #gameProgressStatus { min-height: 1.4em; }
-		.chat-log { display: grid; gap: 12px; max-height: min(55vh, 560px); overflow-y: auto; padding: 14px; border: 1px solid #37354f; border-radius: 12px; background: #090b19; }
-		.chat-message { width: fit-content; max-width: min(85%, 720px); padding: 10px 14px; border-radius: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-		.chat-message.assistant { border: 1px solid #37354f; background: #141426; }
-		.chat-message.user { justify-self: end; background: #382d68; }
-		.chat-form { display: flex; gap: 10px; margin-top: 12px; }
-		.chat-form input { min-width: 0; flex: 1; padding: 11px 12px; border: 1px solid #37354f; border-radius: 10px; color: #f5f3ff; background: #090b19; font: inherit; }
-		.chat-form button:disabled { cursor: wait; opacity: .65; }
-		#chatStatus { min-height: 1.4em; }
 		#game { display: none; margin-top: 18px; padding: 14px; border-radius: 12px; background: #080a18; text-align: center; }
 		#star { display: none; position: relative; border: 0; background: none; color: #ffe98a; font-size: 2rem; cursor: pointer; }
 		.settings-layout {
@@ -177,7 +169,6 @@
 		<p id="phrase" aria-live="polite"></p>
 		<nav aria-label="Main menu">
 			<button class="active" data-page="games">🎮 &nbsp;Games</button>
-			<button data-page="chat">✦ &nbsp;Selene AI</button>
 			<button data-page="settings">⚙️ &nbsp;Settings</button>
 			<button data-page="about">✦ &nbsp;About</button>
 		</nav>
@@ -270,6 +261,10 @@
             <strong>13 Bones</strong>
             <button class="play" data-game="13 Bones">Play</button>
         </div>
+        <div class="game-card">
+            <strong>Neon Arena 3D</strong>
+            <button class="play" data-game="Neon Arena 3D">Play</button>
+        </div>
     </div>
 </section>
 	</main>
@@ -289,8 +284,6 @@
 		let accountSession = null;
 		let savedGames = [];
 		let accountStatus = '';
-		let chatHistory = [];
-		let chatPending = false;
 		const content = {
     games: `
         <h2>Game lounge</h2>
@@ -381,6 +374,10 @@
                 <strong>13 Bones</strong>
                 <button class="play" data-game="13 Bones">Play</button>
             </div>
+            <div class="game-card">
+                <strong>Neon Arena 3D</strong>
+                <button class="play" data-game="Neon Arena 3D">Play</button>
+            </div>
         </div>
     `,
     settings: `
@@ -437,17 +434,6 @@
         <h3>Contact</h3>
         <p><a href="mailto:Eeshan.kandadi@gmail.com">Eeshan.kandadi@gmail.com</a></p>
     `,
-    chat: `
-        <h2>Selene AI</h2>
-        <p class="muted">Ask a question or start a conversation.</p>
-        <div id="chatMessages" class="chat-log" role="log" aria-live="polite" aria-relevant="additions text"></div>
-        <p id="chatStatus" class="muted" role="status"></p>
-        <form id="chatForm" class="chat-form">
-            <label class="sr-only" for="chatInput">Message Selene AI</label>
-            <input id="chatInput" name="message" type="text" maxlength="2000" autocomplete="off" placeholder="Type a message..." required>
-            <button class="play" type="submit">Send</button>
-        </form>
-    `
 };
 
 function setAccountStatus(message) {
@@ -753,103 +739,6 @@ async function saveGameProgress(game, action, favorite) {
         renderAccountPanel();
     }
 
-    if (page === 'chat') {
-        const messages = document.querySelector('#chatMessages');
-        const form = document.querySelector('#chatForm');
-        const input = document.querySelector('#chatInput');
-        const submitButton = form.querySelector('button[type="submit"]');
-        const status = document.querySelector('#chatStatus');
-        renderChatMessages(messages);
-        input.disabled = chatPending;
-        submitButton.disabled = chatPending;
-        if (chatPending) status.textContent = 'Thinking...';
-
-        form.addEventListener('submit', async event => {
-            event.preventDefault();
-            const message = input.value.trim();
-            if (!message || chatPending) return;
-
-            chatPending = true;
-            chatHistory.push({ role: 'user', content: message });
-            renderChatMessages(messages);
-            input.value = '';
-            input.disabled = true;
-            submitButton.disabled = true;
-            status.textContent = 'Thinking...';
-
-            try {
-                if (location.protocol === 'file:') {
-                    throw new Error('Deploy this site to Cloudflare Pages to use Selene AI.');
-                }
-                const response = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({
-                        messages: getChatRequestMessages()
-                    })
-                });
-                const result = await response.json().catch(() => null);
-                if (!response.ok || !result || typeof result.reply !== 'string' || !result.reply.trim()) {
-                    throw new Error(result && typeof result.error === 'string'
-                        ? result.error
-                        : 'Selene AI could not reply. Please try again.');
-                }
-
-                chatHistory.push({ role: 'assistant', content: result.reply });
-                chatHistory = chatHistory.slice(-20);
-                status.textContent = 'Reply ready.';
-            } catch (error) {
-                chatHistory.pop();
-                const activeInput = document.querySelector('#chatInput');
-                const activeStatus = document.querySelector('#chatStatus');
-                if (activeInput) activeInput.value = message;
-                if (activeStatus) {
-                    activeStatus.textContent = error instanceof Error
-                        ? error.message
-                        : 'Could not reach Selene AI. Please try again.';
-                }
-            } finally {
-                chatPending = false;
-                const activeMessages = document.querySelector('#chatMessages');
-                const activeInput = document.querySelector('#chatInput');
-                const activeButton = document.querySelector('#chatForm button[type="submit"]');
-                if (activeMessages) renderChatMessages(activeMessages);
-                if (activeInput) {
-                    activeInput.disabled = false;
-                    activeInput.focus();
-                }
-                if (activeButton) activeButton.disabled = false;
-            }
-        });
-    }
-
-}
-
-function renderChatMessages(container) {
-    container.replaceChildren();
-    const messages = [
-        { role: 'assistant', content: 'Hi! I’m Selene. What can I help you with?' },
-        ...chatHistory
-    ];
-    messages.forEach(message => {
-        const bubble = document.createElement('div');
-        bubble.className = `chat-message ${message.role}`;
-        bubble.textContent = message.content;
-        container.append(bubble);
-    });
-    container.scrollTop = container.scrollHeight;
-}
-
-function getChatRequestMessages() {
-    const selected = [];
-    let totalBytes = 0;
-    for (const message of chatHistory.slice(-10).reverse()) {
-        const messageBytes = new TextEncoder().encode(message.content).length;
-        if (selected.length && totalBytes + messageBytes > 6500) break;
-        selected.unshift(message);
-        totalBytes += messageBytes;
-    }
-    return selected;
 }
 
 document.querySelectorAll('nav button').forEach(button =>
@@ -960,6 +849,7 @@ const GAME_FILES = {
 function resolveGameUrl(title) {
     const name = normalizeGameName(title);
     if (name === 'minecraft 1 8 8') return MINECRAFT_GAME_URL;
+    if (name === 'neon arena 3d') return './neon-arena/index.html';
 
     const file = GAME_FILES[name];
     return file ? `${GAME_FILES_BASE}${file}.html` : null;
@@ -999,7 +889,7 @@ function launchGame(title) {
     }
 
     gameWindow.opener = null;
-    if (normalizeGameName(title) === 'minecraft 1 8 8') {
+    if (normalizeGameName(title) === 'minecraft 1 8 8' || normalizeGameName(title) === 'neon arena 3d') {
         const gameDocument = gameWindow.document;
         gameDocument.open();
         gameDocument.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body></body></html>');
@@ -1010,7 +900,9 @@ function launchGame(title) {
         gameFrame.title = title;
         gameFrame.allow = 'autoplay; fullscreen; gamepad; pointer-lock';
         gameFrame.allowFullscreen = true;
-        gameFrame.src = url;
+        gameFrame.src = normalizeGameName(title) === 'neon arena 3d'
+            ? new URL(url, location.href).href
+            : url;
         gameFrame.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#000';
         gameDocument.body.append(gameFrame);
         addGameCloseControl(gameWindow, gameDocument);

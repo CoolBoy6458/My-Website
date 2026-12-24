@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Neon Arena 3D</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="game" aria-label="Neon Arena three-dimensional survival game"></canvas>
+    <div id="hud" class="hud">
+      <div class="stat"><span>SCORE</span><strong id="score">0</strong></div>
+      <div class="stat health-stat"><span>HEALTH</span><div class="health-bar"><div id="health"></div></div></div>
+      <div class="stat"><span>BOTS</span><strong id="botCount">0</strong></div>
+      <div class="stat weapon-stat"><span>WEAPON</span><strong id="weaponName">Pulse Rifle</strong></div>
+      <div class="stat"><span>WAVE</span><strong id="wave">1</strong></div>
+    </div>
+    <button id="settingsOpen" class="settings-open hidden" aria-label="Open settings">SETTINGS</button>
+    <section id="menu" class="overlay">
+      <div class="panel">
+        <p class="eyebrow">FIRST-PERSON SURVIVAL</p>
+        <h1>NEON<br>ARENA</h1>
+        <p id="menuText">Hostile combat bots are closing in.</p>
+        <button id="startBtn">START GAME</button>
+        <small>WASD to move · Mouse to look · Click or Space to fire · Walk into chests to collect supplies</small>
+      </div>
+    </section>
+    <section id="settingsOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="settings-panel">
+        <header class="settings-header">
+          <div><p class="eyebrow">CUSTOMIZE YOUR RUN</p><h2 id="settingsTitle">SETTINGS</h2></div>
+          <button id="settingsClose" class="close-button" aria-label="Close settings">×</button>
+        </header>
+        <div class="settings-grid">
+          <label class="setting-row"><span>Difficulty</span><select id="difficultySelect"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
+          <label class="setting-row"><span>Graphics quality</span><select id="qualitySelect"><option value="low">Low (better performance)</option><option value="balanced" selected>Balanced</option></select></label>
+          <label class="setting-row sensitivity-row"><span>Look sensitivity <output id="sensitivityValue">2.1</output></span><input id="sensitivityInput" type="range" min="0.001" max="0.004" step="0.0001" value="0.0021"></label>
+        </div>
+        <section class="profile-panel" aria-labelledby="profileTitle">
+          <p class="eyebrow">SAME BROWSER ONLY</p>
+          <h3 id="profileTitle">LOCAL DEMO PROFILE</h3>
+          <p class="profile-disclaimer">No real authentication, passwords, cloud sync, or account security. This profile only saves a nickname on this device.</p>
+          <div id="profileSignedIn" class="profile-signed-in">
+            <strong id="profileNameDisplay"></strong>
+            <button id="profileSignOut" class="secondary-button">Sign out</button>
+          </div>
+          <div id="profileForm" class="hidden">
+            <div class="profile-tabs"><button id="loginMode" class="profile-tab active" type="button">Log in</button><button id="signupMode" class="profile-tab" type="button">Sign up</button></div>
+            <label class="setting-row profile-name-row"><span>Nickname</span><input id="profileName" type="text" maxlength="20" autocomplete="nickname" placeholder="3-20 letters or numbers"></label>
+            <button id="profileSubmit" class="primary-button" type="button">Log in</button>
+          </div>
+          <p id="profileMessage" class="profile-message" aria-live="polite"></p>
+        </section>
+      </div>
+    </section>
+    <div id="touchMove" class="touch-zone"><div id="stick"></div></div>
+    <button id="touchFire" class="touch-fire" aria-label="Fire"></button>
+    <div id="crosshair" class="crosshair" aria-hidden="true"><i></i><b></b></div>
+    <div id="hitMarker" class="hit-marker" aria-hidden="true">×</div>
+    <div id="notice" class="notice"></div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
